@@ -48,6 +48,7 @@
 #include "bp/bp.h"
 #include "prefetcher/l2l1pref.h"
 #include "prefetcher/pref_common.h"
+#include "prefetcher/pref_stream.h"
 #include "prefetcher/stream_pref.h"
 
 #include "cmp_model.h"
@@ -605,6 +606,7 @@ static inline void dcache_cacheline_hit(Op* op, Addr line_addr, Dcache_Data* lin
       line->HW_prefetch = FALSE;
       STAT_EVENT(dc->proc_id, PREF_DCACHE_TOTAL_USED);
       STAT_EVENT(dc->proc_id, CORE_PREF_DCACHE_USED);
+      pref_stream_dl0_pref_resolved(dc->proc_id, TRUE);
     } else {
       pref_dl0_hit(line_addr, op->inst->addr);
     }
@@ -846,6 +848,7 @@ static inline Dcache_Data* dcache_fill_get_cacheline(Mem_Req* req) {
   if (repl_line_valid && data->HW_prefetch) {
     STAT_EVENT(dc->proc_id, PREF_DCACHE_TOTAL_NOT_USED);
     STAT_EVENT(dc->proc_id, CORE_PREF_DCACHE_NOT_USED);
+    pref_stream_dl0_pref_resolved(dc->proc_id, FALSE);
   }
 
   DEBUG(dc->proc_id,

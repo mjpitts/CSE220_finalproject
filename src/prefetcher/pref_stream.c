@@ -300,6 +300,45 @@ void pref_stream_dl0_miss(Addr lineAddr, Addr loadPC) {
 void pref_stream_dl0_hit(Addr lineAddr, Addr loadPC) {
   pref_stream_train(&stream_prefetchers_array.pref_stream_core_dcache[0], 0, lineAddr, loadPC, 0, FALSE, FALSE);
 }
+
+/* Dcache accuracy throttle: called once per prefetched line, when it is
+   demand-used or evicted unused. Every PREF_DL0_ACC_INTERVAL such lines, step
+   the degree along dl0_acc_degree_vals by the interval's accuracy. */
+static const uns dl0_acc_degree_vals[] = {1, 2, 4, 8};
+#define DL0_ACC_MAX_LEVEL 3
+static int dl0_acc_level = -1;
+static Counter dl0_acc_used = 0;
+static Counter dl0_acc_resolved = 0;
+
+void pref_stream_dl0_pref_resolved(uns8 proc_id, Flag used) {
+  Pref_Stream* pref_stream = stream_prefetchers_array.pref_stream_core_dcache;
+  if (!PREF_DL0_ACC_THROTTLE_ON || pref_stream == NULL)
+    return;
+
+  if (dl0_acc_level < 0) {  // start at the first degree >= STREAM_PREFETCH_N
+    dl0_acc_level = 0;
+    while (dl0_acc_level < DL0_ACC_MAX_LEVEL && dl0_acc_degree_vals[dl0_acc_level] < STREAM_PREFETCH_N)
+      dl0_acc_level++;
+  }
+
+  dl0_acc_used += used ? 1 : 0;
+  if (++dl0_acc_resolved < PREF_DL0_ACC_INTERVAL)
+    return;
+
+  float acc = (float)dl0_acc_used / dl0_acc_resolved;
+  if (acc > PREF_DL0_ACC_HI && dl0_acc_level < DL0_ACC_MAX_LEVEL) {
+    dl0_acc_level++;
+    STAT_EVENT(proc_id, PREF_DL0_ACC_THROTTLE_UP);
+  } else if (acc < PREF_DL0_ACC_LO && dl0_acc_level > 0) {
+    dl0_acc_level--;
+    STAT_EVENT(proc_id, PREF_DL0_ACC_THROTTLE_DOWN);
+  }
+  STAT_EVENT(proc_id, PREF_DL0_ACC_DEGREE_1 + dl0_acc_level);
+  pref_stream[0].num_tosend = dl0_acc_degree_vals[dl0_acc_level];
+
+  dl0_acc_used = 0;
+  dl0_acc_resolved = 0;
+}
 int pref_stream_train_create_stream_buffer(Pref_Stream* pref_stream, uns8 proc_id, Addr line_addr, Flag train,
                                            Flag create, int extra_dis) {
   int ii;

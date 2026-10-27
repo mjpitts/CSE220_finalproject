@@ -103,4 +103,11 @@ DEF_PARAM(l2hit_l2access_req_q_size         , L2HIT_L2ACCESS_REQ_Q_SIZE      , u
 
 DEF_PARAM(pref_stream_accperstream          , PREF_STREAM_ACCPERSTREAM       , Flag    , Flag     ,FALSE     ,      )
 
+     // accuracy throttle for the dcache stream prefetcher: every interval of resolved prefetches
+     // (used, or evicted unused), step the degree along 1/2/4/8 by accuracy = used / resolved
+DEF_PARAM(pref_dl0_acc_throttle_on          , PREF_DL0_ACC_THROTTLE_ON       , Flag   , Flag      ,FALSE     ,      )
+DEF_PARAM(pref_dl0_acc_interval             , PREF_DL0_ACC_INTERVAL          , uns    , uns       ,1024      ,      )
+DEF_PARAM(pref_dl0_acc_hi                   , PREF_DL0_ACC_HI                , float  , float     ,0.60      ,      )
+DEF_PARAM(pref_dl0_acc_lo                   , PREF_DL0_ACC_LO                , float  , float     ,0.15      ,      )
+
 DEF_PARAM(pref_acc_distance_10              , PREF_ACC_DISTANCE_10           , uns    , uns       , 128     ,     ) 

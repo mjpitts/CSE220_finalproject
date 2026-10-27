@@ -101,6 +101,7 @@ void pref_stream_umlc_miss(uns8 proc_id, Addr lineAddr, Addr loadPC, uns32 globa
 void pref_stream_umlc_hit(uns8 proc_id, Addr lineAddr, Addr loadPC, uns32 global_hist);
 void pref_stream_dl0_miss(Addr lineAddr, Addr loadPC);
 void pref_stream_dl0_hit(Addr lineAddr, Addr loadPC);
+void pref_stream_dl0_pref_resolved(uns8 proc_id, Flag used);
 /*************************************************************/
 void init_stream_core(HWP* hwp, Pref_Stream* pref_stream_core);
 void pref_stream_train(Pref_Stream* pref_stream, uns8 proc_id, Addr lineAddr, Addr loadPC, uns32 global_hist,
