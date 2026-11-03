@@ -61,6 +61,7 @@
 
 #include "cmp_model.h"
 #include "dcache_stage.h"
+#include "miss_pc_profile.h"
 #include "op.h"
 #include "statistics.h"
 /**************************************************************************************
@@ -279,6 +280,7 @@ void pref_dl0_miss(Addr line_addr, Addr load_PC) {
   int ii;
   if (!PREF_FRAMEWORK_ON)
     return;
+  miss_pc_profile_dcache_miss(dc->proc_id, load_PC);
   if (PREF_DL0_MISS_ON) {
     for (ii = 0; ii < pref_table_size; ii++) {
       if (pref_table[ii].hwp_info->enabled && pref_table[ii].dl0_miss_func &&
@@ -328,6 +330,7 @@ void pref_umlc_miss(uns8 proc_id, Addr line_addr, Addr load_PC, uns32 global_his
     return;
   if (!MLC_PRESENT)
     return;
+  miss_pc_profile_mlc_miss(proc_id, load_PC);
 
   // IGNORE BELOW
   if (PREF_TRACE_ON)

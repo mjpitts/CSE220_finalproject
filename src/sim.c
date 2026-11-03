@@ -64,6 +64,7 @@
 #include "dumb_model.h"
 #include "freq.h"
 #include "lookahead_buffer.h"
+#include "miss_pc_profile.h"
 #include "model.h"
 #include "op_pool.h"
 #include "optimizer2.h"
@@ -218,6 +219,7 @@ static inline void check_heartbeat(uns8 proc_id, Flag final) {
       warmup_dump_done[i] = TRUE;
     }
     reset_h2p_stats();
+    miss_pc_profile_reset();
     period_last_cycle_count = cycle_count;
   }
 
@@ -656,6 +658,7 @@ void full_sim() {
     uop_sim();
     reset_uop_mode_counters();
     reset_stats(FALSE);  // ignore stats accumulated during warmup
+    miss_pc_profile_reset();
     /* The call below resets the cycle counts of all frequency
        domains but maintains the execution time value. This allows us to:
 
@@ -751,6 +754,7 @@ void full_sim() {
           print_eip_stats(proc_id);
         if (PERIODIC_DUMP == FALSE)
           dump_stats(proc_id, TRUE, global_stat_array[proc_id], NUM_GLOBAL_STATS);
+        miss_pc_profile_dump(proc_id);
         sim_done[proc_id] = TRUE;
         any_sim_done = TRUE;
         check_heartbeat(proc_id, TRUE);
@@ -805,6 +809,7 @@ void full_sim() {
       if (PERIODIC_DUMP == FALSE) {
         dump_stats(proc_id, TRUE, global_stat_array[proc_id], NUM_GLOBAL_STATS);
       }
+      miss_pc_profile_dump(proc_id);
       check_heartbeat(proc_id, TRUE);
     }
   }

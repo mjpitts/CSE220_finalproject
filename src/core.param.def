@@ -397,3 +397,8 @@ DEF_PARAM(dfe3_stop_policy, DFE3_STOP_POLICY, uns, uns, 1, )
 DEF_PARAM(dfe4_stop_policy, DFE4_STOP_POLICY, uns, uns, 1, )
 
 DEF_PARAM(lookahead_buf_size, LOOKAHEAD_BUF_SIZE, uns, uns, 0, )
+
+/* Per-PC dcache/MLC miss counts from the prefetcher miss hooks (needs pref_framework_on), written to <output_dir>/miss_pc.<proc_id>.csv */
+DEF_PARAM(miss_pc_profile, MISS_PC_PROFILE, Flag, Flag, FALSE, )
+DEF_PARAM(miss_pc_profile_buckets, MISS_PC_PROFILE_BUCKETS, uns, uns, 16384, )
+DEF_PARAM(miss_pc_profile_top_n, MISS_PC_PROFILE_TOP_N, uns, uns, 0, ) /* 0 = dump every PC */
