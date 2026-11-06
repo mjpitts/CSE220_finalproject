@@ -687,7 +687,7 @@ static inline void dcache_cacheline_miss(Op* op, Addr line_addr) {
       }
 
       if (PREF_UPDATE_ON_WRONGPATH || !op->off_path) {
-        pref_dl0_miss(line_addr, op->inst->addr);
+        pref_dl0_miss(line_addr, op->inst->addr, op->off_path);
       }
 
       if (ONE_MORE_CACHE_LINE_ENABLE) {

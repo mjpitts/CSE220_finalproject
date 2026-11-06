@@ -276,11 +276,12 @@ void pref_done(void) {
 }
 
 // FIXME LATER
-void pref_dl0_miss(Addr line_addr, Addr load_PC) {
+void pref_dl0_miss(Addr line_addr, Addr load_PC, Flag off_path) {
   int ii;
   if (!PREF_FRAMEWORK_ON)
     return;
-  miss_pc_profile_dcache_miss(dc->proc_id, load_PC);
+  if (!off_path)
+    miss_pc_profile_dcache_miss(dc->proc_id, line_addr, load_PC);
   if (PREF_DL0_MISS_ON) {
     for (ii = 0; ii < pref_table_size; ii++) {
       if (pref_table[ii].hwp_info->enabled && pref_table[ii].dl0_miss_func &&
@@ -324,13 +325,15 @@ void pref_dl0_pref_hit(Addr line_addr, Addr load_PC, uns8 prefetcher_id) {
   }
 }
 
-void pref_umlc_miss(uns8 proc_id, Addr line_addr, Addr load_PC, uns32 global_hist) {
+void pref_umlc_miss(uns8 proc_id, Addr line_addr, Addr load_PC, uns32 global_hist, Mem_Req_Type type,
+                    Flag off_path) {
   int ii;
   if (!PREF_FRAMEWORK_ON)
     return;
   if (!MLC_PRESENT)
     return;
-  miss_pc_profile_mlc_miss(proc_id, load_PC);
+  if (type == MRT_DFETCH && !off_path)
+    miss_pc_profile_mlc_miss(proc_id, line_addr, load_PC);
 
   // IGNORE BELOW
   if (PREF_TRACE_ON)

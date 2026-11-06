@@ -620,6 +620,10 @@ void add_to_wake_up_lists(Op* op, void (*wake_action)(Op*, Op*, uns)) {
       if (src_info->type == MEM_DATA_DEP)
         dep_on_in_window_store = TRUE;
 
+      if (MISS_PC_PROFILE && src_info->type == REG_DATA_DEP && op->uop->mem_type == MEM_LD &&
+          src_op->uop->mem_type == MEM_LD)
+        op->addr_from_load = TRUE;
+
       wake = map_data->free_list_head;
       map_data->active_wake_up_entries++;
       map_data->free_list_head = wake->next;

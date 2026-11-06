@@ -398,7 +398,11 @@ DEF_PARAM(dfe4_stop_policy, DFE4_STOP_POLICY, uns, uns, 1, )
 
 DEF_PARAM(lookahead_buf_size, LOOKAHEAD_BUF_SIZE, uns, uns, 0, )
 
-/* Per-PC dcache/MLC miss counts from the prefetcher miss hooks (needs pref_framework_on), written to <output_dir>/miss_pc.<proc_id>.csv */
+/* Per-PC on-path dcache/MLC load miss profile from the prefetcher miss hooks (needs pref_framework_on),
+ * written to <output_dir>/miss_pc.<proc_id>.csv */
 DEF_PARAM(miss_pc_profile, MISS_PC_PROFILE, Flag, Flag, FALSE, )
 DEF_PARAM(miss_pc_profile_buckets, MISS_PC_PROFILE_BUCKETS, uns, uns, 16384, )
 DEF_PARAM(miss_pc_profile_top_n, MISS_PC_PROFILE_TOP_N, uns, uns, 0, ) /* 0 = dump every PC */
+DEF_PARAM(miss_pc_profile_min_misses, MISS_PC_PROFILE_MIN_MISSES, uns, uns, 100, ) /* below: low_sample */
+DEF_PARAM(miss_pc_profile_dom_delta_pct, MISS_PC_PROFILE_DOM_DELTA_PCT, uns, uns, 75, ) /* stream/stride cutoff */
+DEF_PARAM(miss_pc_profile_small_ws_lines, MISS_PC_PROFILE_SMALL_WS_LINES, uns, uns, 64, ) /* small_ws cutoff */

@@ -233,6 +233,7 @@ struct Op_struct {
   struct Mem_Req_struct* req;  // pointer to memory request responsible for waking up the op
 
   Flag marked;  // for algorithms that mark already seen ops
+  Flag addr_from_load;  // load whose address register came from an in-flight load (miss_pc_profile)
 
   /*------------------------------------------------------------------------------------*/
   // FIELDS BELOW THIS POINT SHOULD BE MOVED INTO OTHER HEADERS

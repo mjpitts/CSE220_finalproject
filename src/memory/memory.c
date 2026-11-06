@@ -60,6 +60,7 @@
 #include "cmp_model.h"
 #include "icache_stage.h"
 #include "mem_req.h"
+#include "miss_pc_profile.h"
 #include "op.h"
 #include "statistics.h"
 // #include "dram.h"
@@ -1873,6 +1874,9 @@ static Flag mem_complete_mlc_access(Mem_Req* req, Mem_Queue_Entry* mlc_queue_ent
           if (descent_pref && req->type != MRT_DPRF && req->type != MRT_IPRF)
             mem_record_late_prefetch(descent_match);
           STAT_EVENT(req->proc_id, MEM_REQ_MERGED_L1_DESCENT);
+          /* Not a prefetcher training event, but still a raw MLC miss for the profile. */
+          if (req->type == MRT_DFETCH && !req->off_path)
+            miss_pc_profile_mlc_miss(req->proc_id, req->addr, req->loadPC);
           mem_merge_reqs(descent_match, req);
           mlc_queue_entry->priority = Mem_Req_Priority_Offset[MRT_MIN_PRIORITY];
           return TRUE;
@@ -1895,7 +1899,7 @@ static Flag mem_complete_mlc_access(Mem_Req* req, Mem_Queue_Entry* mlc_queue_ent
           ((req->type == MRT_DFETCH) || (req->type == MRT_DSTORE) || (PREF_I_TOGETHER && req->type == MRT_IFETCH) ||
            (PREF_TRAIN_ON_PREF_MISSES && req->type == MRT_DPRF))) {
         // Train the Data prefetcher
-        pref_umlc_miss(req->proc_id, req->addr, req->loadPC, req->global_hist);
+        pref_umlc_miss(req->proc_id, req->addr, req->loadPC, req->global_hist, req->type, req->off_path);
       }
 
       return TRUE;
@@ -3301,7 +3305,8 @@ Flag new_mem_req(Mem_Req_Type type, uns8 proc_id, Addr addr, uns size, uns delay
         pref_umlc_hit(proc_id, addr, (op ? op->inst->addr : 0), (op ? op->bp_pred_info->pred_global_hist : 0));
       } else {
         // TREAT queue hits as misses
-        pref_umlc_miss(proc_id, addr, (op ? op->inst->addr : 0), (op ? op->bp_pred_info->pred_global_hist : 0));
+        pref_umlc_miss(proc_id, addr, (op ? op->inst->addr : 0), (op ? op->bp_pred_info->pred_global_hist : 0), type,
+                       (op ? op->off_path : FALSE));
       }
     }
   }
