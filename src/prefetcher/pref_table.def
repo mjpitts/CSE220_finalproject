@@ -84,9 +84,9 @@ HWP pref_table [] = {
           pref_markov_umlc_miss,        		NULL,  	pref_markov_umlc_prefhit,   		
 	    pref_markov_ul1_miss, 		NULL,    pref_markov_ul1_prefhit  , NULL, NULL   }, 
 
-    /* Driven directly by pref_chase_dmp_{retire,dcache_miss,update} (--pref_chase_dmp_on), not by the
+    /* Driven directly by pref_chase_retire / pref_chase_dcache_miss (--pref_chase_on), not by the
        per-level lists, so every hook here is NULL. */
-    { "chase_dmp",  NULL,   pref_chase_dmp_init,  NULL,
+    { "chase",  NULL,   pref_chase_init,  NULL,
                   NULL,
                   NULL,        NULL,        NULL,
                   NULL,        NULL,        NULL,

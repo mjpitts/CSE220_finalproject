@@ -55,7 +55,7 @@
 #include "prefetcher//pref_stridepc.h"
 #include "prefetcher/l2l1pref.h"
 #include "prefetcher/pref_2dc.h"
-#include "prefetcher/pref_chase_dmp.h"
+#include "prefetcher/pref_chase.h"
 #include "prefetcher/pref_ghb.h"
 #include "prefetcher/pref_markov.h"
 #include "prefetcher/pref_phase.h"
@@ -808,8 +808,6 @@ void pref_update(void) {
 }
 
 void pref_update_core(uns proc_id) {
-  pref_chase_dmp_update(proc_id);  // no-op unless --pref_chase_dmp_on
-
   // first check the dl0 req queue to see if they can be satisfied by the dl0.
   // otherwise send them to the ul1 by putting them in the ul1req queue
 

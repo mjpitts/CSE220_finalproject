@@ -216,12 +216,12 @@ DEF_PARAM(uoc_zero_latency_pref         , UOC_ZERO_LATENCY_PREF            , Fla
 // L1D. Default FALSE preserves the legacy forward-to-UL1 behavior.
 DEF_PARAM(pref_dl0_fill_dcache          , PREF_DL0_FILL_DCACHE             , Flag    , Flag    , FALSE, )
 
-// Pointer-chase data-memory-dependent prefetcher (prefetcher/pref_chase_dmp.c). Runs in
-// addition to the configured prefetchers and fills the MLC. Off by default.
-DEF_PARAM(pref_chase_dmp_on             , PREF_CHASE_DMP_ON                , Flag    , Flag    , FALSE, )
-DEF_PARAM(pref_chase_dmp_depth          , PREF_CHASE_DMP_DEPTH             , uns     , uns     , 4    , )  // max hops per chain
-DEF_PARAM(pref_chase_dmp_walkers        , PREF_CHASE_DMP_WALKERS           , uns     , uns     , 16   , )  // chains in flight
-DEF_PARAM(pref_chase_dmp_pc_table_size  , PREF_CHASE_DMP_PC_TABLE_SIZE     , uns     , uns     , 256  , )  // direct-mapped PC table
-DEF_PARAM(pref_chase_dmp_heads_only     , PREF_CHASE_DMP_HEADS_ONLY        , Flag    , Flag    , TRUE , )  // FALSE: trigger on any producer PC
-DEF_PARAM(pref_chase_dmp_timeout        , PREF_CHASE_DMP_TIMEOUT           , uns     , uns     , 2000 , )  // cycles a hop may wait for its line
-DEF_PARAM(pref_chase_dmp_shadow_log2    , PREF_CHASE_DMP_SHADOW_LOG2       , uns     , uns     , 22   , )  // shadow memory entries (16B each), not hardware
+// Pointer-chase-aware prefetcher, address-only (prefetcher/pref_chase.c). Runs in addition
+// to the configured prefetchers and fills the MLC. Off by default.
+DEF_PARAM(pref_chase_on                 , PREF_CHASE_ON                    , Flag    , Flag    , FALSE, )
+DEF_PARAM(pref_chase_pc_table_size      , PREF_CHASE_PC_TABLE_SIZE         , uns     , uns     , 256  , )  // direct-mapped PC table
+DEF_PARAM(pref_chase_stride_on          , PREF_CHASE_STRIDE_ON             , Flag    , Flag    , TRUE , )  // stride prefetch for chase PCs
+DEF_PARAM(pref_chase_degree             , PREF_CHASE_DEGREE                , uns     , uns     , 4    , )  // lines per trigger
+DEF_PARAM(pref_chase_distance           , PREF_CHASE_DISTANCE              , uns     , uns     , 1    , )  // first prefetch, in strides ahead
+DEF_PARAM(pref_chase_conf_thresh        , PREF_CHASE_CONF_THRESH           , uns     , uns     , 2    , )  // 2-bit stride confidence needed
+DEF_PARAM(pref_chase_cross_page         , PREF_CHASE_CROSS_PAGE            , Flag    , Flag    , FALSE, )  // allow prefetches past the 4KB page

@@ -168,6 +168,7 @@ struct Mem_Req_struct {
                                                 this is the unique_count */
   Flag onpath_match_offpath;                 /* is this an offpath req matched by onpath op? */
   Flag demand_match_prefetch;                /* is this a prefetch req matched by a demand? */
+  Flag late_counted;                        /* lateness already recorded for this prefetch */
   Flag bw_prefetch;                          /* is this request a bandwidth prefetch? */
   Flag bw_prefetchable;                      /* would this request be a bandwidth prefetch if there
                                                 was more BW? */

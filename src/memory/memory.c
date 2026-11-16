@@ -652,6 +652,7 @@ void mem_free_req(Mem_Req* req) {
           mem_req_state_names[req->state], req->queue ? req->queue->name : "NULL", req->demand_match_prefetch);
 
   req->state = MRS_INV;
+  req->late_counted = FALSE;
   mem->req_count--;
   ASSERT(req->proc_id, mem->req_count >= 0);
   clear_list(&req->op_ptrs);
@@ -2375,6 +2376,11 @@ Flag scan_stores(Addr addr, uns size) {
 /* A demand folded into an in-flight prefetch for the same line: the prefetch did not
    arrive in time to have saved the miss. */
 static inline void mem_record_late_prefetch(Mem_Req* pref) {
+  /* Count each prefetch once: several demands can fold into the same in-flight
+     prefetch, and counting each made late exceed sent. */
+  if (pref->late_counted)
+    return;
+  pref->late_counted = TRUE;
   if (pref->destination == DEST_DCACHE) {
     STAT_EVENT(pref->proc_id, DCACHE_PREF_LATE);
   } else if (pref->destination == DEST_MLC) {
@@ -3042,6 +3048,7 @@ static void mem_init_new_req(Mem_Req* new_req, Mem_Req_Type type, Mem_Queue_Type
   new_req->unique_num = unique_num;  // this is for icache requests for now
   new_req->onpath_match_offpath = FALSE;
   new_req->demand_match_prefetch = FALSE;
+  new_req->late_counted = FALSE;
   new_req->dirty_l0 = op && op->uop->mem_type == MEM_ST && !op->off_path;
   new_req->wb_requested_back = FALSE;
   new_req->wb_used_onpath = FALSE;
