@@ -215,3 +215,13 @@ DEF_PARAM(uoc_zero_latency_pref         , UOC_ZERO_LATENCY_PREF            , Fla
 // the UL1 (LLC) request queue. Lets L1D-targeted prefetchers actually populate the
 // L1D. Default FALSE preserves the legacy forward-to-UL1 behavior.
 DEF_PARAM(pref_dl0_fill_dcache          , PREF_DL0_FILL_DCACHE             , Flag    , Flag    , FALSE, )
+
+// Pointer-chase data-memory-dependent prefetcher (prefetcher/pref_chase_dmp.c). Runs in
+// addition to the configured prefetchers and fills the MLC. Off by default.
+DEF_PARAM(pref_chase_dmp_on             , PREF_CHASE_DMP_ON                , Flag    , Flag    , FALSE, )
+DEF_PARAM(pref_chase_dmp_depth          , PREF_CHASE_DMP_DEPTH             , uns     , uns     , 4    , )  // max hops per chain
+DEF_PARAM(pref_chase_dmp_walkers        , PREF_CHASE_DMP_WALKERS           , uns     , uns     , 16   , )  // chains in flight
+DEF_PARAM(pref_chase_dmp_pc_table_size  , PREF_CHASE_DMP_PC_TABLE_SIZE     , uns     , uns     , 256  , )  // direct-mapped PC table
+DEF_PARAM(pref_chase_dmp_heads_only     , PREF_CHASE_DMP_HEADS_ONLY        , Flag    , Flag    , TRUE , )  // FALSE: trigger on any producer PC
+DEF_PARAM(pref_chase_dmp_timeout        , PREF_CHASE_DMP_TIMEOUT           , uns     , uns     , 2000 , )  // cycles a hop may wait for its line
+DEF_PARAM(pref_chase_dmp_shadow_log2    , PREF_CHASE_DMP_SHADOW_LOG2       , uns     , uns     , 22   , )  // shadow memory entries (16B each), not hardware

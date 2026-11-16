@@ -2375,7 +2375,9 @@ Flag scan_stores(Addr addr, uns size) {
 /* A demand folded into an in-flight prefetch for the same line: the prefetch did not
    arrive in time to have saved the miss. */
 static inline void mem_record_late_prefetch(Mem_Req* pref) {
-  if (pref->destination == DEST_MLC) {
+  if (pref->destination == DEST_DCACHE) {
+    STAT_EVENT(pref->proc_id, DCACHE_PREF_LATE);
+  } else if (pref->destination == DEST_MLC) {
     STAT_EVENT(pref->proc_id, MLC_PREF_LATE);
   } else if (pref->destination == DEST_L1) {
     STAT_EVENT(pref->proc_id, L1_PREF_LATE);

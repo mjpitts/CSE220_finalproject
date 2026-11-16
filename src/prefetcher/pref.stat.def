@@ -120,6 +120,7 @@ DEF_STAT(L1_LATE_PREF_CYCLES_DIST_2000    , DIST  ,   NO_RATIO)
 DEF_STAT(MLC_PREF_HIT                     ,COUNT,     NO_RATIO) 
 DEF_STAT(MLC_PREF_UNIQUE_HIT              ,COUNT,     NO_RATIO)
 DEF_STAT(MLC_PREF_LATE                    ,COUNT,     NO_RATIO)
+DEF_STAT(DCACHE_PREF_LATE                 ,COUNT,     NO_RATIO)  // demand folded into an in-flight DEST_DCACHE prefetch
 
 DEF_STAT( PREF_HYBRID_SEL_0                , DIST   ,     NO_RATIO)
 DEF_STAT( PREF_HYBRID_SEL_1                , COUNT   ,     NO_RATIO)
@@ -485,3 +486,17 @@ DEF_STAT(FNLMMA_PREFETCH_TYPE1, COUNT, NO_RATIO)
 DEF_STAT(FNLMMA_PREFETCH_TYPE2, COUNT, NO_RATIO)
 DEF_STAT(FNLMMA_PREFETCH_TYPE3, COUNT, NO_RATIO)
 DEF_STAT(FNLMMA_PREFETCH_TYPE4, DIST, NO_RATIO)
+
+/* Pointer-chase DMP (pref_chase_dmp.c) */
+DEF_STAT(CHASE_DMP_LINK_LEARNED           ,COUNT,     NO_RATIO)  // retired load whose address came from a load
+DEF_STAT(CHASE_DMP_TRIGGER                ,COUNT,     NO_RATIO)  // dcache miss by a chain-head PC
+DEF_STAT(CHASE_DMP_TRIGGER_NO_VALUE       ,COUNT,     NO_RATIO)  // pointer at the miss address not yet known
+DEF_STAT(CHASE_DMP_TRIGGER_DUP            ,COUNT,     NO_RATIO)  // a walker already waits on this word
+DEF_STAT(CHASE_DMP_WALKERS_FULL           ,COUNT,     NO_RATIO)
+DEF_STAT(CHASE_DMP_WALK_START             ,COUNT,     NO_RATIO)
+DEF_STAT(CHASE_DMP_HOP_ISSUED             ,COUNT,     NO_RATIO)  // next node prefetched into the MLC
+DEF_STAT(CHASE_DMP_HOP_PRESENT            ,COUNT,     NO_RATIO)  // next node already in dcache/MLC
+DEF_STAT(CHASE_DMP_HOP_QUEUE_FULL         ,COUNT,     NO_RATIO)
+DEF_STAT(CHASE_DMP_WALK_END_DEPTH         ,COUNT,     NO_RATIO)
+DEF_STAT(CHASE_DMP_WALK_END_NO_VALUE      ,COUNT,     NO_RATIO)  // chain left the known pointers
+DEF_STAT(CHASE_DMP_WALK_TIMEOUT           ,COUNT,     NO_RATIO)

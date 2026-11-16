@@ -60,6 +60,7 @@
 #include "map.h"
 #include "map_rename.h"
 #include "miss_pc_profile.h"
+#include "prefetcher/pref_chase_dmp.h"
 #include "op_pool.h"
 #include "sim.h"
 #include "statistics.h"
@@ -547,6 +548,7 @@ void node_retire() {
       STAT_EVENT(op->proc_id, LD_NO_DEPENDENTS + (op->wake_up_head ? 1 : 0));
       miss_pc_profile_retire_load(op);
     }
+    pref_chase_dmp_retire(op);  // no-op unless --pref_chase_dmp_on
     STAT_EVENT(op->proc_id, RET_OP_EXEC_COUNT_0 + MIN2(32, op->exec_count));
 
     op_set_retire_cycle(op, cycle_count);

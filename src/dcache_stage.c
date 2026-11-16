@@ -48,6 +48,7 @@
 #include "bp/bp.h"
 #include "prefetcher/l2l1pref.h"
 #include "prefetcher/pref_common.h"
+#include "prefetcher/pref_chase_dmp.h"
 #include "prefetcher/pref_stream.h"
 #include "prefetcher/stream_pref.h"
 
@@ -689,6 +690,7 @@ static inline void dcache_cacheline_miss(Op* op, Addr line_addr) {
       if (PREF_UPDATE_ON_WRONGPATH || !op->off_path) {
         pref_dl0_miss(line_addr, op->inst->addr, op->off_path);
       }
+      pref_chase_dmp_dcache_miss(op);  // on-path loads only; no-op unless --pref_chase_dmp_on
 
       if (ONE_MORE_CACHE_LINE_ENABLE) {
         dcache_miss_extra_access(op, &dc->dcache, line_addr, dc->proc_id, DCACHE_CYCLES);
