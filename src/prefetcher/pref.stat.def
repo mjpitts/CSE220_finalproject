@@ -88,6 +88,7 @@ DEF_STAT( PREF_UMLC_REQ_QUEUE_MATCHED_REQ  , COUNT   , NO_RATIO)
 DEF_STAT( PREF_UL1REQ_QUEUE_MATCHED_REQ    , COUNT   , NO_RATIO)
 
 DEF_STAT( PREF_DL0REQ_QUEUE_MATCHED_REQ    , COUNT   , NO_RATIO)
+DEF_STAT( PREF_DL0REQ_QUEUE_SENTREQ        , COUNT   , NO_RATIO)
 
 DEF_STAT(L1_PREF_HIT                      ,COUNT,     NO_RATIO) 
 DEF_STAT(L1_PREF_UNIQUE_HIT               ,COUNT,     NO_RATIO)
@@ -492,6 +493,7 @@ DEF_STAT(CHASE_LINK_LEARNED               ,COUNT,     NO_RATIO)  // retired load
 DEF_STAT(CHASE_TRIGGER                    ,COUNT,     NO_RATIO)  // dcache miss by a chase PC
 DEF_STAT(CHASE_TRIGGER_NO_STRIDE          ,COUNT,     NO_RATIO)  // ... whose stride is not confident
 DEF_STAT(CHASE_PF_ISSUED                  ,COUNT,     NO_RATIO)  // line queued for the MLC
+DEF_STAT(CHASE_PF_ISSUED_DCACHE           ,COUNT,     NO_RATIO)  // line queued for the dcache (--pref_chase_dcache_lines)
 DEF_STAT(CHASE_PF_PRESENT                 ,COUNT,     NO_RATIO)  // line already in dcache/MLC
 DEF_STAT(CHASE_PF_ALREADY_SENT            ,COUNT,     NO_RATIO)  // behind this PC's prefetch frontier
 DEF_STAT(CHASE_PF_PAGE_CROSS              ,COUNT,     NO_RATIO)

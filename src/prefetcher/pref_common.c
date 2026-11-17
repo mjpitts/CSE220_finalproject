@@ -871,6 +871,7 @@ void pref_update_core(uns proc_id) {
             new_mem_req(MRT_DPRF, proc_id, dl0req_queue[q_index].line_addr, DCACHE_LINE_SIZE, 1, NULL, dcache_fill_line,
                         unique_count, &info)) {
           dl0req_queue[q_index].valid = FALSE;  // issued: free the slot (no re-issue when send_pos wraps)
+          STAT_EVENT(proc_id, PREF_DL0REQ_QUEUE_SENTREQ);
         } else {
           // not MODEL_MEM, or mem req buffer full: keep the entry valid and retry it next time.
           inc_send_pos = FALSE;

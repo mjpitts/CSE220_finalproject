@@ -109,12 +109,18 @@ static inline Flag pc_is_chase(const Chase_PC_Entry* e) {
   return e->loads >= PC_MIN_LOADS && 2 * e->consumed >= e->loads;
 }
 
-static inline Flag line_present(uns proc_id, Addr line) {
-  Addr addr = line << LOG2(DCACHE_LINE_SIZE);
+static inline Flag line_in_dcache(uns proc_id, Addr line) {
   Addr line_addr;
-  if (cache_access(&cmp_model.dcache_stage[proc_id].dcache, addr, &line_addr, FALSE))
+  return cache_access(&cmp_model.dcache_stage[proc_id].dcache, line << LOG2(DCACHE_LINE_SIZE), &line_addr, FALSE) !=
+         NULL;
+}
+
+static inline Flag line_present(uns proc_id, Addr line) {
+  if (line_in_dcache(proc_id, line))
     return TRUE;
-  return MLC_PRESENT && cache_access(&mem->uncores[proc_id].mlc->cache, addr, &line_addr, FALSE) != NULL;
+  Addr line_addr;
+  return MLC_PRESENT &&
+         cache_access(&mem->uncores[proc_id].mlc->cache, line << LOG2(DCACHE_LINE_SIZE), &line_addr, FALSE) != NULL;
 }
 
 static void train_stride(Chase_PC_Entry* e, Addr line) {
@@ -143,6 +149,8 @@ void pref_chase_init(HWP* hwp) {
   ASSERTM(0, MLC_PRESENT, "--pref_chase_on fills the MLC; it needs --mlc_present 1\n");
   ASSERTM(0, PREF_CHASE_PC_TABLE_SIZE > 0 && PREF_CHASE_DEGREE > 0 && PREF_CHASE_DISTANCE > 0,
           "pref_chase table size, degree and distance must be > 0\n");
+  ASSERTM(0, PREF_CHASE_DCACHE_LINES == 0 || PREF_DL0_FILL_DCACHE,
+          "--pref_chase_dcache_lines needs --pref_dl0_fill_dcache 1, or dcache prefetches go to the LLC instead\n");
 
   /* Enabled so prefetches carry a valid prefetcher id. No training level is configured,
      so the framework's per-level hook loops skip this prefetcher; it is driven directly
@@ -240,9 +248,13 @@ void pref_chase_dcache_miss(Op* op) {
       STAT_EVENT(proc_id, CHASE_PF_ALREADY_SENT);
       continue;
     }
-    if (line_present(proc_id, target)) {
+    /* The nearest --pref_chase_dcache_lines targets go to the dcache, the rest to the MLC. */
+    Flag to_dcache = k - PREF_CHASE_DISTANCE < PREF_CHASE_DCACHE_LINES;
+    if (to_dcache ? line_in_dcache(proc_id, target) : line_present(proc_id, target)) {
       STAT_EVENT(proc_id, CHASE_PF_PRESENT);
-    } else if (pref_addto_umlc_req_queue(proc_id, target, chase_prefetcher_id)) {
+    } else if (to_dcache && pref_addto_dl0req_queue(proc_id, target, chase_prefetcher_id)) {
+      STAT_EVENT(proc_id, CHASE_PF_ISSUED_DCACHE);
+    } else if (!to_dcache && pref_addto_umlc_req_queue(proc_id, target, chase_prefetcher_id)) {
       STAT_EVENT(proc_id, CHASE_PF_ISSUED);
     } else {
       STAT_EVENT(proc_id, CHASE_PF_QUEUE_FULL);

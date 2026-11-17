@@ -225,3 +225,4 @@ DEF_PARAM(pref_chase_degree             , PREF_CHASE_DEGREE                , uns
 DEF_PARAM(pref_chase_distance           , PREF_CHASE_DISTANCE              , uns     , uns     , 1    , )  // first prefetch, in strides ahead
 DEF_PARAM(pref_chase_conf_thresh        , PREF_CHASE_CONF_THRESH           , uns     , uns     , 2    , )  // 2-bit stride confidence needed
 DEF_PARAM(pref_chase_cross_page         , PREF_CHASE_CROSS_PAGE            , Flag    , Flag    , FALSE, )  // allow prefetches past the 4KB page
+DEF_PARAM(pref_chase_dcache_lines         , PREF_CHASE_DCACHE_LINES            , uns     , uns     , 0    , )  // first N prefetch targets per trigger fill the dcache (needs --pref_dl0_fill_dcache 1); rest fill the MLC

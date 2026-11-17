@@ -43,6 +43,10 @@
  *                4KB page. This covers pointer chains whose nodes are laid out in
  *                order (e.g. gcc's lists), which a stride prefetcher not restricted to
  *                chase PCs dilutes across every load.
+ *
+ *                DCache fill (--pref_chase_dcache_lines N, with --pref_dl0_fill_dcache 1):
+ *                the N nearest targets of each trigger go through the DL0 prefetch
+ *                queue and fill the dcache; the remaining degree - N fill the MLC.
  ***************************************************************************************/
 
 #ifndef __PREF_CHASE_H__
