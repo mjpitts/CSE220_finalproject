@@ -2930,6 +2930,11 @@ Flag mem_adjust_matching_request(Mem_Req* req, Mem_Req_Type type, Addr addr, uns
   // change destination to the one closer to the core
   // in case a demand matches an L2 prefetch, for example
   req->destination = MIN2(req->destination, destination);
+  /* Likewise a dcache-destined prefetch folding into an in-flight MLC/LLC prefetch:
+     the survivor now fills the dcache, so it needs the dcache fill callback the
+     newcomer carries (fill_inserts_at_dcache asserts on it). */
+  if (!req->done_func && done_func)
+    req->done_func = done_func;
 
   if ((old_type == MRT_DPRF || old_type == MRT_IPRF || old_type == MRT_UOCPRF || old_type == MRT_FDIPPRFON ||
        old_type == MRT_FDIPPRFOFF || old_type == MRT_FDIPPRFALT) &&
