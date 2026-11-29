@@ -495,6 +495,16 @@ DEF_STAT(CHASE_TRIGGER_NO_STRIDE          ,COUNT,     NO_RATIO)  // ... whose st
 DEF_STAT(CHASE_PF_ISSUED                  ,COUNT,     NO_RATIO)  // line queued for the MLC
 DEF_STAT(CHASE_PF_ISSUED_DCACHE           ,COUNT,     NO_RATIO)  // line queued for the dcache (--pref_chase_dcache_lines)
 DEF_STAT(CHASE_PF_PRESENT                 ,COUNT,     NO_RATIO)  // line already in dcache/MLC
+DEF_STAT(CHASE_T_EVENT                    ,COUNT,     NO_RATIO)  // temporal: chase-PC miss / first prefetch hit, new line
+DEF_STAT(CHASE_T_PRED_CORRECT             ,COUNT,     NO_RATIO)  // ... the table predicted this line from the previous one
+DEF_STAT(CHASE_T_PRED_WRONG               ,COUNT,     NO_RATIO)  // ... the table predicted a different line
+DEF_STAT(CHASE_T_PRED_NONE                ,COUNT,     NO_RATIO)  // ... the previous line had no entry
+DEF_STAT(CHASE_T_EVICT                    ,COUNT,     NO_RATIO)  // valid entry replaced
+DEF_STAT(CHASE_T_TRIGGER                  ,COUNT,     NO_RATIO)  // walk found a chain
+DEF_STAT(CHASE_T_TRIGGER_NO_CHAIN         ,COUNT,     NO_RATIO)  // walk found nothing
+DEF_STAT(CHASE_T_PF_ISSUED                ,COUNT,     NO_RATIO)  // chain line queued
+DEF_STAT(CHASE_T_PF_PRESENT               ,COUNT,     NO_RATIO)  // chain line already cached
+DEF_STAT(CHASE_T_PF_QUEUE_FULL            ,COUNT,     NO_RATIO)  // prefetch queue full
 DEF_STAT(CHASE_PF_ALREADY_SENT            ,COUNT,     NO_RATIO)  // behind this PC's prefetch frontier
 DEF_STAT(CHASE_PF_PAGE_CROSS              ,COUNT,     NO_RATIO)
 DEF_STAT(CHASE_PF_QUEUE_FULL              ,COUNT,     NO_RATIO)

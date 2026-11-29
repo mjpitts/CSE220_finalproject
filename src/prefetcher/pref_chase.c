@@ -69,11 +69,28 @@ typedef struct {
   uns8 conf;       // 2-bit stride confidence
   Flag frontier_valid;
   Addr frontier;   // furthest line prefetched along delta
+  /* temporal (--pref_chase_temporal_on) */
+  Flag t_last_valid;
+  Addr t_last;     // this PC's previous miss / prefetch-hit line
+  Flag t_tail_valid;
+  Addr t_tail;     // last chain line prefetched for this PC
 } Chase_PC_Entry;
+
+/* Temporal correlation table entry: (chase PC, line) -> the next line that PC missed on. */
+typedef struct {
+  Flag valid;
+  uns8 conf;       // 1-bit hysteresis on the successor
+  uns16 pc_tag;    // hashed PC
+  Addr line;
+  Addr succ;
+  Counter lru;
+} Chase_T_Entry;
 
 typedef struct {
   Reg_Origin reg_origin[NUM_REG_IDS];
   Chase_PC_Entry* pc_table;
+  Chase_T_Entry* t_table;  // PREF_CHASE_TEMPORAL_ENTRIES, PREF_CHASE_TEMPORAL_ASSOC-way
+  Counter t_clock;
 } Chase_Core;
 
 /**************************************************************************************/
@@ -86,6 +103,7 @@ static uns8 chase_prefetcher_id = 0;
 #define PC_MIN_LOADS 16
 #define CONF_MAX 3
 #define LINES_PER_PAGE_LOG2 6  // 4KB pages of 64B lines
+#define T_MAX_DEPTH 32
 
 /**************************************************************************************/
 /* Helpers */
@@ -139,6 +157,63 @@ static void train_stride(Chase_PC_Entry* e, Addr line) {
   e->last_line = line;
 }
 
+static inline uns16 t_pc_tag(Addr pc) {
+  return (uns16)((pc ^ (pc >> 16) ^ (pc >> 32)) & 0xffff);
+}
+
+static inline Chase_T_Entry* t_set(Chase_Core* core, uns16 tag, Addr line) {
+  uns sets = PREF_CHASE_TEMPORAL_ENTRIES / PREF_CHASE_TEMPORAL_ASSOC;
+  uns64 h = (uns64)line * 0x9E3779B97F4A7C15ULL ^ ((uns64)tag << 7);
+  return &core->t_table[(uns)((h >> 20) % sets) * PREF_CHASE_TEMPORAL_ASSOC];
+}
+
+static Chase_T_Entry* t_find(Chase_Core* core, uns16 tag, Addr line) {
+  Chase_T_Entry* set = t_set(core, tag, line);
+  for (uns w = 0; w < PREF_CHASE_TEMPORAL_ASSOC; w++)
+    if (set[w].valid && set[w].pc_tag == tag && set[w].line == line) {
+      set[w].lru = ++core->t_clock;
+      return &set[w];
+    }
+  return NULL;
+}
+
+static Chase_T_Entry* t_alloc(uns proc_id, Chase_Core* core, uns16 tag, Addr line) {
+  Chase_T_Entry* set = t_set(core, tag, line);
+  Chase_T_Entry* victim = &set[0];
+  for (uns w = 0; w < PREF_CHASE_TEMPORAL_ASSOC; w++) {
+    if (!set[w].valid) {
+      victim = &set[w];
+      break;
+    }
+    if (set[w].lru < victim->lru)
+      victim = &set[w];
+  }
+  if (victim->valid)
+    STAT_EVENT(proc_id, CHASE_T_EVICT);
+  memset(victim, 0, sizeof(*victim));
+  victim->valid = TRUE;
+  victim->pc_tag = tag;
+  victim->line = line;
+  victim->lru = ++core->t_clock;
+  return victim;
+}
+
+/* Send one prefetch to the dcache or MLC. Returns FALSE when the queue is full. */
+static Flag issue_line(uns proc_id, Addr target, Flag to_dcache, uns stat_present, uns stat_issued,
+                       uns stat_full) {
+  if (to_dcache ? line_in_dcache(proc_id, target) : line_present(proc_id, target)) {
+    STAT_EVENT(proc_id, stat_present);
+    return TRUE;
+  }
+  if (to_dcache ? pref_addto_dl0req_queue(proc_id, target, chase_prefetcher_id)
+                : pref_addto_umlc_req_queue(proc_id, target, chase_prefetcher_id)) {
+    STAT_EVENT(proc_id, stat_issued);
+    return TRUE;
+  }
+  STAT_EVENT(proc_id, stat_full);
+  return FALSE;
+}
+
 /**************************************************************************************/
 /* Init */
 
@@ -149,6 +224,11 @@ void pref_chase_init(HWP* hwp) {
   ASSERTM(0, MLC_PRESENT, "--pref_chase_on fills the MLC; it needs --mlc_present 1\n");
   ASSERTM(0, PREF_CHASE_PC_TABLE_SIZE > 0 && PREF_CHASE_DEGREE > 0 && PREF_CHASE_DISTANCE > 0,
           "pref_chase table size, degree and distance must be > 0\n");
+  ASSERTM(0, !PREF_CHASE_TEMPORAL_ON || (PREF_CHASE_TEMPORAL_ASSOC > 0 && PREF_CHASE_TEMPORAL_ENTRIES % PREF_CHASE_TEMPORAL_ASSOC == 0 &&
+                                         PREF_CHASE_TEMPORAL_DEPTH > 0 && PREF_CHASE_TEMPORAL_DEPTH <= T_MAX_DEPTH),
+          "pref_chase_temporal: entries must be a multiple of assoc, depth in 1..32\n");
+  ASSERTM(0, !PREF_CHASE_TEMPORAL_ON || !PREF_CHASE_TEMPORAL_DCACHE || PREF_DL0_FILL_DCACHE,
+          "--pref_chase_temporal_dcache needs --pref_dl0_fill_dcache 1\n");
   ASSERTM(0, PREF_CHASE_DCACHE_LINES == 0 || PREF_DL0_FILL_DCACHE,
           "--pref_chase_dcache_lines needs --pref_dl0_fill_dcache 1, or dcache prefetches go to the LLC instead\n");
 
@@ -162,6 +242,10 @@ void pref_chase_init(HWP* hwp) {
   for (uns i = 0; i < NUM_CORES; i++) {
     chase_cores[i].pc_table = (Chase_PC_Entry*)calloc(PREF_CHASE_PC_TABLE_SIZE, sizeof(Chase_PC_Entry));
     ASSERTM(0, chase_cores[i].pc_table, "pref_chase allocation failed\n");
+    if (PREF_CHASE_TEMPORAL_ON) {
+      chase_cores[i].t_table = (Chase_T_Entry*)calloc(PREF_CHASE_TEMPORAL_ENTRIES, sizeof(Chase_T_Entry));
+      ASSERTM(0, chase_cores[i].t_table, "pref_chase temporal table allocation failed\n");
+    }
   }
 }
 
@@ -214,22 +298,15 @@ void pref_chase_retire(Op* op) {
 }
 
 /**************************************************************************************/
-/* Trigger: dcache miss by a confident chase PC */
+/* Stride path: returns TRUE when this PC has a confident stride (it then owns the trigger). */
 
-void pref_chase_dcache_miss(Op* op) {
-  if (!PREF_CHASE_ON || !chase_cores || !PREF_CHASE_STRIDE_ON || op->off_path || op->uop->mem_type != MEM_LD)
-    return;
-  uns proc_id = op->proc_id;
-  Chase_PC_Entry* e = pc_lookup(&chase_cores[proc_id], op->inst->addr, FALSE);
-  if (!e || !pc_is_chase(e))
-    return;
+static Flag stride_trigger(uns proc_id, Chase_PC_Entry* e, Addr line) {
   STAT_EVENT(proc_id, CHASE_TRIGGER);
   if (e->conf < PREF_CHASE_CONF_THRESH || e->delta == 0) {
     STAT_EVENT(proc_id, CHASE_TRIGGER_NO_STRIDE);
-    return;
+    return FALSE;
   }
 
-  Addr line = op->oracle_info.va >> LOG2(DCACHE_LINE_SIZE);
   int64 d = e->delta;
   /* Keep the frontier only while this miss is within reach of it along d. */
   if (e->frontier_valid) {
@@ -250,17 +327,104 @@ void pref_chase_dcache_miss(Op* op) {
     }
     /* The nearest --pref_chase_dcache_lines targets go to the dcache, the rest to the MLC. */
     Flag to_dcache = k - PREF_CHASE_DISTANCE < PREF_CHASE_DCACHE_LINES;
-    if (to_dcache ? line_in_dcache(proc_id, target) : line_present(proc_id, target)) {
-      STAT_EVENT(proc_id, CHASE_PF_PRESENT);
-    } else if (to_dcache && pref_addto_dl0req_queue(proc_id, target, chase_prefetcher_id)) {
-      STAT_EVENT(proc_id, CHASE_PF_ISSUED_DCACHE);
-    } else if (!to_dcache && pref_addto_umlc_req_queue(proc_id, target, chase_prefetcher_id)) {
-      STAT_EVENT(proc_id, CHASE_PF_ISSUED);
-    } else {
-      STAT_EVENT(proc_id, CHASE_PF_QUEUE_FULL);
+    if (!issue_line(proc_id, target, to_dcache, CHASE_PF_PRESENT, to_dcache ? CHASE_PF_ISSUED_DCACHE : CHASE_PF_ISSUED,
+                    CHASE_PF_QUEUE_FULL))
       break;
-    }
     e->frontier = target;
     e->frontier_valid = TRUE;
   }
+  return TRUE;
+}
+
+/**************************************************************************************/
+/* Temporal path: learn (PC, line) -> next line for this PC, then replay the chain. */
+
+static void temporal_event(uns proc_id, Chase_PC_Entry* e, Addr pc, Addr line, Flag may_issue) {
+  if (e->t_last_valid && e->t_last == line)
+    return;  // same-line repeat
+  Chase_Core* core = &chase_cores[proc_id];
+  uns16 tag = t_pc_tag(pc);
+  STAT_EVENT(proc_id, CHASE_T_EVENT);
+
+  /* Train the previous line's successor, and score what the table had predicted. */
+  if (e->t_last_valid) {
+    Chase_T_Entry* p = t_find(core, tag, e->t_last);
+    if (!p) {
+      STAT_EVENT(proc_id, CHASE_T_PRED_NONE);
+      p = t_alloc(proc_id, core, tag, e->t_last);
+      p->succ = line;
+    } else if (p->succ == line) {
+      STAT_EVENT(proc_id, CHASE_T_PRED_CORRECT);
+      p->conf = 1;
+    } else {
+      STAT_EVENT(proc_id, CHASE_T_PRED_WRONG);
+      if (p->conf)
+        p->conf = 0;
+      else
+        p->succ = line;
+    }
+  }
+  e->t_last = line;
+  e->t_last_valid = TRUE;
+  if (!may_issue || !PREF_CHASE_TEMPORAL_ISSUE)
+    return;
+
+  /* Walk the recorded chain from this line. */
+  Addr chain[T_MAX_DEPTH];
+  uns n = 0;
+  Addr cur = line;
+  while (n < PREF_CHASE_TEMPORAL_DEPTH) {
+    Chase_T_Entry* t = t_find(core, tag, cur);
+    if (!t || t->succ == line)
+      break;
+    cur = t->succ;
+    chain[n++] = cur;
+  }
+  if (n == 0) {
+    STAT_EVENT(proc_id, CHASE_T_TRIGGER_NO_CHAIN);
+    return;
+  }
+  STAT_EVENT(proc_id, CHASE_T_TRIGGER);
+
+  /* Lines up to the last one already sent were issued by an earlier step of this walk. */
+  uns start = 0;
+  if (e->t_tail_valid)
+    for (uns i = 0; i < n; i++)
+      if (chain[i] == e->t_tail) {
+        start = i + 1;
+        break;
+      }
+  for (uns i = start; i < n; i++)
+    if (!issue_line(proc_id, chain[i], PREF_CHASE_TEMPORAL_DCACHE, CHASE_T_PF_PRESENT, CHASE_T_PF_ISSUED,
+                    CHASE_T_PF_QUEUE_FULL))
+      break;
+  e->t_tail = chain[n - 1];
+  e->t_tail_valid = TRUE;
+}
+
+/**************************************************************************************/
+/* Triggers: a chase PC's dcache miss, or its first hit on a prefetched line (a miss the
+   prefetcher removed -- the chain must keep training and advancing through those). */
+
+static void chase_event(Op* op, Flag pref_hit) {
+  if (!PREF_CHASE_ON || !chase_cores || op->off_path || op->uop->mem_type != MEM_LD)
+    return;
+  uns proc_id = op->proc_id;
+  Chase_PC_Entry* e = pc_lookup(&chase_cores[proc_id], op->inst->addr, FALSE);
+  if (!e || !pc_is_chase(e))
+    return;
+  Addr line = op->oracle_info.va >> LOG2(DCACHE_LINE_SIZE);
+  Flag stride_owned = FALSE;
+  if (!pref_hit && PREF_CHASE_STRIDE_ON)
+    stride_owned = stride_trigger(proc_id, e, line);
+  if (PREF_CHASE_TEMPORAL_ON)
+    temporal_event(proc_id, e, op->inst->addr, line, !stride_owned);
+}
+
+void pref_chase_dcache_miss(Op* op) {
+  chase_event(op, FALSE);
+}
+
+void pref_chase_dcache_pref_hit(Op* op) {
+  chase_event(op, TRUE);
 }

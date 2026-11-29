@@ -47,6 +47,17 @@
  *                DCache fill (--pref_chase_dcache_lines N, with --pref_dl0_fill_dcache 1):
  *                the N nearest targets of each trigger go through the DL0 prefetch
  *                queue and fill the dcache; the remaining degree - N fill the MLC.
+ *
+ *                Temporal (--pref_chase_temporal_on): a correlation table maps (chase PC,
+ *                line) to the next line that PC missed on (or first hit after a
+ *                prefetch), learned in the order the dcache sees them. On each such
+ *                event the table is walked up to --pref_chase_temporal_depth lines
+ *                and the part of the chain not yet sent is prefetched (into the dcache
+ *                with --pref_chase_temporal_dcache). Chains follow scattered node
+ *                layouts that have no stride, as long as the program revisits them.
+ *                When the stride path has a confident stride for a PC, it issues
+ *                instead and the temporal path only trains.
+ *                --pref_chase_temporal_issue 0 trains and scores predictions only.
  ***************************************************************************************/
 
 #ifndef __PREF_CHASE_H__
@@ -64,6 +75,7 @@ struct Op_struct;
 void pref_chase_init(struct HWP_struct* hwp);
 void pref_chase_retire(struct Op_struct* op);       // every retired op, in order
 void pref_chase_dcache_miss(struct Op_struct* op);  // demand load miss in the dcache
+void pref_chase_dcache_pref_hit(struct Op_struct* op);  // first demand hit on a prefetched dcache line
 
 #ifdef __cplusplus
 }

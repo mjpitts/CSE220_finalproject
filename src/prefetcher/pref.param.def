@@ -226,3 +226,9 @@ DEF_PARAM(pref_chase_distance           , PREF_CHASE_DISTANCE              , uns
 DEF_PARAM(pref_chase_conf_thresh        , PREF_CHASE_CONF_THRESH           , uns     , uns     , 2    , )  // 2-bit stride confidence needed
 DEF_PARAM(pref_chase_cross_page         , PREF_CHASE_CROSS_PAGE            , Flag    , Flag    , FALSE, )  // allow prefetches past the 4KB page
 DEF_PARAM(pref_chase_dcache_lines         , PREF_CHASE_DCACHE_LINES            , uns     , uns     , 0    , )  // first N prefetch targets per trigger fill the dcache (needs --pref_dl0_fill_dcache 1); rest fill the MLC
+DEF_PARAM(pref_chase_temporal_on        , PREF_CHASE_TEMPORAL_ON           , Flag    , Flag    , FALSE, )  // (PC, line) -> next-line correlation prefetching
+DEF_PARAM(pref_chase_temporal_entries   , PREF_CHASE_TEMPORAL_ENTRIES      , uns     , uns     , 16384, )  // correlation table entries per core
+DEF_PARAM(pref_chase_temporal_assoc     , PREF_CHASE_TEMPORAL_ASSOC        , uns     , uns     , 8    , )  // correlation table ways
+DEF_PARAM(pref_chase_temporal_depth     , PREF_CHASE_TEMPORAL_DEPTH        , uns     , uns     , 4    , )  // chain lines to keep in flight (1..32)
+DEF_PARAM(pref_chase_temporal_issue     , PREF_CHASE_TEMPORAL_ISSUE        , Flag    , Flag    , TRUE , )  // FALSE: train and score predictions only
+DEF_PARAM(pref_chase_temporal_dcache    , PREF_CHASE_TEMPORAL_DCACHE       , Flag    , Flag    , TRUE , )  // fill the dcache (needs --pref_dl0_fill_dcache 1); else the MLC

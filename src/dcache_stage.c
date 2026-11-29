@@ -605,6 +605,7 @@ static inline void dcache_cacheline_hit(Op* op, Addr line_addr, Dcache_Data* lin
     if (line->HW_prefetch) {
       pref_dl0_pref_hit(line_addr, op->inst->addr, 0);  // CHANGEME
       line->HW_prefetch = FALSE;
+      pref_chase_dcache_pref_hit(op);  // no-op unless --pref_chase_on
       STAT_EVENT(dc->proc_id, PREF_DCACHE_TOTAL_USED);
       STAT_EVENT(dc->proc_id, CORE_PREF_DCACHE_USED);
       pref_stream_dl0_pref_resolved(dc->proc_id, TRUE);
