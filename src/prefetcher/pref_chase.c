@@ -198,6 +198,30 @@ static Chase_T_Entry* t_alloc(uns proc_id, Chase_Core* core, uns16 tag, Addr lin
   return victim;
 }
 
+/* The successor is stored as a signed offset from the entry's own line in
+   --pref_chase_temporal_offset_bits bits (0 = a full line address). Records how many
+   bits each training pair needs, and whether it fits. */
+static Flag t_offset_fits(uns proc_id, Addr from, Addr to) {
+  int64 d = (int64)to - (int64)from;
+  uns64 mag = d < 0 ? (uns64)(-(d + 1)) : (uns64)d;  // signed width = bit length of mag + 1
+  uns need = 1;
+  while (mag) {
+    need++;
+    mag >>= 1;
+  }
+  STAT_EVENT(proc_id, need <= 8    ? CHASE_T_OFFSET_LE8
+                      : need <= 12 ? CHASE_T_OFFSET_LE12
+                      : need <= 16 ? CHASE_T_OFFSET_LE16
+                      : need <= 20 ? CHASE_T_OFFSET_LE20
+                      : need <= 24 ? CHASE_T_OFFSET_LE24
+                      : need <= 32 ? CHASE_T_OFFSET_LE32
+                                   : CHASE_T_OFFSET_GT32);
+  if (PREF_CHASE_TEMPORAL_OFFSET_BITS == 0 || need <= PREF_CHASE_TEMPORAL_OFFSET_BITS)
+    return TRUE;
+  STAT_EVENT(proc_id, CHASE_T_OFFSET_OVERFLOW);
+  return FALSE;
+}
+
 /* Send one prefetch to the dcache or MLC. Returns FALSE when the queue is full. */
 static Flag issue_line(uns proc_id, Addr target, Flag to_dcache, uns stat_present, uns stat_issued,
                        uns stat_full) {
@@ -227,6 +251,8 @@ void pref_chase_init(HWP* hwp) {
   ASSERTM(0, !PREF_CHASE_TEMPORAL_ON || (PREF_CHASE_TEMPORAL_ASSOC > 0 && PREF_CHASE_TEMPORAL_ENTRIES % PREF_CHASE_TEMPORAL_ASSOC == 0 &&
                                          PREF_CHASE_TEMPORAL_DEPTH > 0 && PREF_CHASE_TEMPORAL_DEPTH <= T_MAX_DEPTH),
           "pref_chase_temporal: entries must be a multiple of assoc, depth in 1..32\n");
+  ASSERTM(0, PREF_CHASE_TEMPORAL_OFFSET_BITS == 0 || (PREF_CHASE_TEMPORAL_OFFSET_BITS >= 2 && PREF_CHASE_TEMPORAL_OFFSET_BITS <= 63),
+          "--pref_chase_temporal_offset_bits must be 0 (full address) or 2..63\n");
   ASSERTM(0, !PREF_CHASE_TEMPORAL_ON || !PREF_CHASE_TEMPORAL_DCACHE || PREF_DL0_FILL_DCACHE,
           "--pref_chase_temporal_dcache needs --pref_dl0_fill_dcache 1\n");
   ASSERTM(0, PREF_CHASE_DCACHE_LINES == 0 || PREF_DL0_FILL_DCACHE,
@@ -348,11 +374,14 @@ static void temporal_event(uns proc_id, Chase_PC_Entry* e, Addr pc, Addr line, F
 
   /* Train the previous line's successor, and score what the table had predicted. */
   if (e->t_last_valid) {
+    Flag fits = t_offset_fits(proc_id, e->t_last, line);
     Chase_T_Entry* p = t_find(core, tag, e->t_last);
     if (!p) {
       STAT_EVENT(proc_id, CHASE_T_PRED_NONE);
-      p = t_alloc(proc_id, core, tag, e->t_last);
-      p->succ = line;
+      if (fits) {  // an out-of-range successor cannot be stored, so do not spend an entry on it
+        p = t_alloc(proc_id, core, tag, e->t_last);
+        p->succ = line;
+      }
     } else if (p->succ == line) {
       STAT_EVENT(proc_id, CHASE_T_PRED_CORRECT);
       p->conf = 1;
@@ -360,7 +389,7 @@ static void temporal_event(uns proc_id, Chase_PC_Entry* e, Addr pc, Addr line, F
       STAT_EVENT(proc_id, CHASE_T_PRED_WRONG);
       if (p->conf)
         p->conf = 0;
-      else
+      else if (fits)
         p->succ = line;
     }
   }

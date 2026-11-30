@@ -58,6 +58,9 @@
  *                When the stride path has a confident stride for a PC, it issues
  *                instead and the temporal path only trains.
  *                --pref_chase_temporal_issue 0 trains and scores predictions only.
+ *                --pref_chase_temporal_offset_bits N stores the successor as an N-bit
+ *                signed offset from the entry's line instead of a full line address;
+ *                successors out of range are not recorded.
  ***************************************************************************************/
 
 #ifndef __PREF_CHASE_H__

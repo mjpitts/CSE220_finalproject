@@ -232,3 +232,4 @@ DEF_PARAM(pref_chase_temporal_assoc     , PREF_CHASE_TEMPORAL_ASSOC        , uns
 DEF_PARAM(pref_chase_temporal_depth     , PREF_CHASE_TEMPORAL_DEPTH        , uns     , uns     , 4    , )  // chain lines to keep in flight (1..32)
 DEF_PARAM(pref_chase_temporal_issue     , PREF_CHASE_TEMPORAL_ISSUE        , Flag    , Flag    , TRUE , )  // FALSE: train and score predictions only
 DEF_PARAM(pref_chase_temporal_dcache    , PREF_CHASE_TEMPORAL_DCACHE       , Flag    , Flag    , TRUE , )  // fill the dcache (needs --pref_dl0_fill_dcache 1); else the MLC
+DEF_PARAM(pref_chase_temporal_offset_bits, PREF_CHASE_TEMPORAL_OFFSET_BITS  , uns     , uns     , 0    , )  // successor stored as a signed line offset of this many bits (0 = full line address)

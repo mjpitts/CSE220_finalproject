@@ -505,6 +505,14 @@ DEF_STAT(CHASE_T_TRIGGER_NO_CHAIN         ,COUNT,     NO_RATIO)  // walk found n
 DEF_STAT(CHASE_T_PF_ISSUED                ,COUNT,     NO_RATIO)  // chain line queued
 DEF_STAT(CHASE_T_PF_PRESENT               ,COUNT,     NO_RATIO)  // chain line already cached
 DEF_STAT(CHASE_T_PF_QUEUE_FULL            ,COUNT,     NO_RATIO)  // prefetch queue full
+DEF_STAT(CHASE_T_OFFSET_LE8               ,COUNT,     NO_RATIO)  // training pair: signed line offset needs <= 8 bits
+DEF_STAT(CHASE_T_OFFSET_LE12              ,COUNT,     NO_RATIO)  // ... 9-12 bits
+DEF_STAT(CHASE_T_OFFSET_LE16              ,COUNT,     NO_RATIO)  // ... 13-16 bits
+DEF_STAT(CHASE_T_OFFSET_LE20              ,COUNT,     NO_RATIO)  // ... 17-20 bits
+DEF_STAT(CHASE_T_OFFSET_LE24              ,COUNT,     NO_RATIO)  // ... 21-24 bits
+DEF_STAT(CHASE_T_OFFSET_LE32              ,COUNT,     NO_RATIO)  // ... 25-32 bits
+DEF_STAT(CHASE_T_OFFSET_GT32              ,COUNT,     NO_RATIO)  // ... more than 32 bits
+DEF_STAT(CHASE_T_OFFSET_OVERFLOW          ,COUNT,     NO_RATIO)  // successor not stored: offset wider than --pref_chase_temporal_offset_bits
 DEF_STAT(CHASE_PF_ALREADY_SENT            ,COUNT,     NO_RATIO)  // behind this PC's prefetch frontier
 DEF_STAT(CHASE_PF_PAGE_CROSS              ,COUNT,     NO_RATIO)
 DEF_STAT(CHASE_PF_QUEUE_FULL              ,COUNT,     NO_RATIO)
