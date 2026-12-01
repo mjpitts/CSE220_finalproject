@@ -200,6 +200,21 @@
 --pref_polpf_thresh=0.005
 --pref_update_interval=8192
 
+# Pointer-chase prefetcher, final design (runs alongside the stream prefetcher above).
+# Chase PCs (loads whose address came from a loaded value) get a per-PC stride path and,
+# for PCs with no confident stride, a (PC, line) -> next-line temporal table. Both fill
+# the dcache. Temporal table: 26624 entries, 8-way, successor as a 24-bit signed line
+# offset; about 252 KB of state per core including the 256-entry chase-PC table.
+# Set --pref_chase_on 0 to get the stream-only configuration.
+--pref_dl0_fill_dcache              1
+--pref_chase_on                     1
+--pref_chase_cross_page             1
+--pref_chase_conf_thresh            1
+--pref_chase_dcache_lines           4
+--pref_chase_temporal_on            1
+--pref_chase_temporal_entries       26624
+--pref_chase_temporal_offset_bits   24
+
 --mem_req_buffer_demand_reserve 4
 --promote_to_higher_priority_mem_req_type 1
 
